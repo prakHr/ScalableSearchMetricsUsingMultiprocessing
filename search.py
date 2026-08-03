@@ -26,7 +26,7 @@ def get_files(folder_path):
 def file_search(files_path_list,search_query):
     files_paths = []
     for files_path in files_path_list:
-        if search_query in files_path:
+        if any(query in files_path for query in search_query):
             files_paths.append(files_path)
     return files_paths
 
@@ -41,7 +41,11 @@ def searches(main_folder_path, search_query, progress_bar):
         }
         results.append(my_dict)
     with WorkerPool(n_jobs=num_cores,daemon=False) as pool:
-        results = pool.map(get_files, results, progress_bar=not progress_bar)
+        if not progress_bar:
+            results = pool.map(get_files, results, progress_bar=not progress_bar)
+        else:
+            results = pool.map(get_files, results, progress_bar=progress_bar)
+
     results2 = []
     for res in results:
         my_dict = {
@@ -50,16 +54,20 @@ def searches(main_folder_path, search_query, progress_bar):
         }
         results2.append(my_dict)
     with WorkerPool(n_jobs=num_cores,daemon=False) as pool:
-        results = pool.map(file_search, results2, progress_bar=progress_bar)
+        if not progress_bar:
+            results = pool.map(file_search, results2, progress_bar=not progress_bar)
+        else:
+            results = pool.map(file_search, results2, progress_bar=not progress_bar)
+
     results2 = []
     for res in results:
         results2 += res
     return {"search_query":search_query,"results":results2}
 
 
-if __name__ == "__main__":
-    main_folder_path = r"C:\\Users\\gprak"
-    search_query = "test"
-    progress_bar = True
-    results = searches(main_folder_path, search_query, progress_bar)
-    pprint(results)
+# if __name__ == "__main__":
+#     main_folder_path = r"C:\\Users\\gprak\\Downloads"
+#     search_query = ["test"]
+#     progress_bar = True
+#     results = searches(main_folder_path, search_query, progress_bar)
+#     pprint(results)
